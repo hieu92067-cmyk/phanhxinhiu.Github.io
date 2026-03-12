@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tài Xỉu Premium 2026 - Casino Online</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --gold: #d4af37; --tai: #ff4d4d; --xiu: #4d79ff; --bg: #0b0b0d; }
+        body { background-color: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 10px; touch-action: manipulation; }
+        
+        /* UI Status Bar */
+        .status-bar { width: 100%; max-width: 450px; display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 15px; border: 1px solid var(--gold); margin-bottom: 10px; box-sizing: border-box; }
+        .balance-val { color: #00ff00; font-weight: bold; font-size: 18px; }
+        .actions { display: flex; gap: 5px; }
+        .btn-action { padding: 6px 10px; border-radius: 5px; border: none; font-weight: bold; cursor: pointer; font-size: 11px; color: #fff; }
+        .deposit { background: #00c853; } .withdraw { background: #d50000; } .code-btn { background: #ffab00; color: #000; animation: pulse 2s infinite; }
+
+        /* Game Board */
+        .game-container { width: 100%; max-width: 450px; background: radial-gradient(circle, #222, #000); border-radius: 30px; padding: 20px; box-sizing: border-box; text-align: center; border: 2px solid #333; box-shadow: 0 10px 40px #000; }
+        .dice-table { position: relative; width: 200px; height: 200px; background: #111; border-radius: 50%; margin: 0 auto 15px; border: 6px solid #444; display: flex; justify-content: center; align-items: center; box-shadow: inset 0 0 20px #000; }
+        .dice { width: 60px; height: 60px; filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.8)); margin: 2px; }
+        .dice img { width: 100%; height: 100%; }
+        #the-bowl { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, #666, #111); border-radius: 50%; z-index: 10; cursor: grab; display: flex; align-items: center; justify-content: center; color: #888; font-weight: bold; box-shadow: inset 0 0 30px #000; touch-action: none; }
+
+        /* History Track */
+        .history-track { width: 100%; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 10px; margin-bottom: 15px; overflow-x: auto; white-space: nowrap; }
+        .dots-container { display: flex; gap: 4px; }
+        .dot { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: white; flex-shrink: 0; }
+        .dot-T { background: var(--tai); box-shadow: 0 0 5px var(--tai); }
+        .dot-X { background: var(--xiu); box-shadow: 0 0 5px var(--xiu); }
+
+        /* Betting Area */
+        .bet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .bet-btn { padding: 15px; border-radius: 15px; border: 2px solid #333; background: rgba(255,255,255,0.03); cursor: pointer; }
+        .chip-list { display: flex; justify-content: center; gap: 6px; }
+        .chip { width: 48px; height: 48px; border-radius: 50%; border: 3px dashed #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; font-weight: bold; }
+        .chip.selected { transform: translateY(-8px); border-style: solid; box-shadow: 0 0 15px #fff; }
+
+        /* Chat */
+        .chat-area { width: 100%; max-width: 450px; height: 160px; background: rgba(0,0,0,0.5); border-radius: 15px; border: 1px solid #333; display: flex; flex-direction: column; margin-top: 10px; }
+        #chat-logs { flex: 1; padding: 10px; overflow-y: auto; font-size: 13px; text-align: left; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); align-items: center; justify-content: center; }
+        .modal-content { background: #1a1a1a; padding: 25px; border-radius: 15px; border: 1px solid var(--gold); text-align: center; width: 280px; }
+        .modal-content input { width: 100%; padding: 10px; margin: 15px 0; background: #000; border: 1px solid #444; color: var(--gold); font-size: 18px; text-align: center; box-sizing: border-box; }
+
+        /* Animations */
+        .rolling { animation: shake 0.1s infinite; }
+        @keyframes shake { 0%{transform:rotate(5deg)} 50%{transform:rotate(-5deg)} 100%{transform:rotate(0deg)} }
+        @keyframes pulse { 0% {box-shadow: 0 0 0 0 rgba(255, 171, 0, 0.7);} 70% {box-shadow: 0 0 0 10px rgba(255, 171, 0, 0);} 100% {box-shadow: 0 0 0 0 rgba(255, 171, 0, 0);} }
+    </style>
+</head>
+<body id="body">
+
+<div id="status-msg" style="position:fixed; top:40%; font-size:60px; color:gold; z-index:100; display:none; font-weight:bold; text-shadow:0 0 20px orange;">NỔ HŨ !!!</div>
+
+<div class="status-bar">
+    <button id="music-btn" onclick="toggleMusic()">🔇</button>
+    <div class="balance-val">💰 <span id="balance">1,000,000</span></div>
+    <div class="actions">
+        <button class="btn-action deposit" onclick="openModal('nap')">NẠP</button>
+        <button class="btn-action withdraw" onclick="openModal('rut')">RÚT</button>
+        <button class="btn-action code-btn" onclick="openModal('code')">CODE</button>
+    </div>
+</div>
+
+<div class="game-container">
+    <div id="timer" style="color:var(--gold); font-size:24px; font-weight:bold; margin-bottom:10px;">01:00</div>
+    
+    <div class="dice-table">
+        <div id="dice-res" style="display:flex;">
+            <div class="dice"><img src="https://i.imgur.com/v8Rz5O8.png"></div>
+            <div class="dice"><img src="https://i.imgur.com/mO2Xqf8.png"></div>
+            <div class="dice"><img src="https://i.imgur.com/O6S7n9v.png"></div>
+        </div>
+        <div id="the-bowl">KÉO ĐỂ MỞ</div>
+    </div>
+
+    <div class="history-track">
+        <div id="history-dots" class="dots-container"></div>
+    </div>
+
+    <div class="bet-grid">
+        <div class="bet-btn" onclick="placeBet('tai')">
+            <h3 style="color:var(--tai)">TÀI</h3>
+            <div id="v-tai" style="color:var(--gold)">0</div>
+        </div>
+        <div class="bet-btn" onclick="placeBet('xiu')">
+            <h3 style="color:var(--xiu)">XỈU</h3>
+            <div id="v-xiu" style="color:var(--gold)">0</div>
+        </div>
+    </div>
+
+    <div class="chip-list">
+        <div class="chip" style="background:#1e88e5" onclick="selChip(10000, this)">10K</div>
+        <div class="chip" style="background:#e53935" onclick="selChip(50000, this)">50K</div>
+        <div class="chip" style="background:#8e24aa" onclick="selChip(100000, this)">100K</div>
+        <div class="chip" style="background:#ffb300" onclick="selChip(500000, this)">500K</div>
+    </div>
+</div>
+
+<div class="chat-area">
+    <div id="chat-logs"></div>
+    <div style="display:flex; padding:8px; background:rgba(255,255,255,0.05);">
+        <input type="text" id="chat-in" placeholder="Chat..." style="flex:1; background:transparent; border:1px solid #444; color:#fff; padding:5px; border-radius:5px;">
+        <button onclick="sendChat()" style="background:var(--gold); border:none; margin-left:5px; padding:0 10px; border-radius:5px; font-weight:bold;">GỬI</button>
+    </div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <h2 id="modal-title" style="color:var(--gold); font-size:18px;"></h2>
+        <input id="modal-input">
+        <button onclick="confirmModal()" style="background:var(--gold); border:none; padding:10px 20px; font-weight:bold; border-radius:5px; cursor:pointer;">XÁC NHẬN</button>
+        <button onclick="closeModal()" style="background:#444; color:#fff; border:none; padding:10px 20px; border-radius:5px; margin-left:10px; cursor:pointer;">HỦY</button>
+    </div>
+</div>
+
+<audio id="snd-xoc" src="https://www.soundjay.com/misc/sounds/dice-shake-1.mp3"></audio>
+<audio id="snd-win" src="https://www.myinstants.com/media/sounds/tada.mp3"></audio>
+<audio id="snd-bg" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3" loop></audio>
+
+<script>
+    let balance = parseInt(localStorage.getItem('balance')) || 1000000;
+    let time = 60, isOp = false, curChip = 0, bTai = 0, bXiu = 0, currentAction = '', isM = false;
+    let history = JSON.parse(localStorage.getItem('gameHistory')) || [];
+    const diceImgs = ['https://i.imgur.com/v8Rz5O8.png','https://i.imgur.com/mO2Xqf8.png','https://i.imgur.com/O6S7n9v.png','https://i.imgur.com/C12mG6f.png','https://i.imgur.com/vHqY7Ym.png','https://i.imgur.com/GzOndXz.png'];
+    const codes = {"TANTHU": 500000, "GEMINI2026": 2000000, "VIP999": 999999999};
+
+    // Update UI
+    function updateUI() {
+        document.getElementById('balance').innerText = balance.toLocaleString();
+        document.getElementById('v-tai').innerText = bTai.toLocaleString();
+        document.getElementById('v-xiu').innerText = bXiu.toLocaleString();
+        localStorage.setItem('balance', balance);
+        const histCont = document.getElementById('history-dots');
+        histCont.innerHTML = history.map(h => `<div class="dot dot-${h}">${h}</div>`).join('');
+    }
+    updateUI();
+
+    // Sound
+    function toggleMusic() {
+        isM = !isM;
+        const bg = document.getElementById('snd-bg');
+        if(isM) bg.play(); else bg.pause();
+        document.getElementById('music-btn').innerText = isM ? "🔊" : "🔇";
+    }
+    function playSnd(id) { if(isM) { const s = document.getElementById(id); s.currentTime=0; s.play(); } }
+
+    // Betting
+    function selChip(v, el) { curChip = v; document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); }
+    function placeBet(s) { if(curChip === 0 || isOp || time < 5) return; if(balance < curChip) return alert("Hết tiền!"); balance -= curChip; if(s==='tai') bTai += curChip; else bXiu += curChip; updateUI(); }
+
+    // Timer & Roll
+    setInterval(() => {
+        if(time > 0) {
+            time--;
+            document.getElementById('timer').innerText = `00:${time<10?'0'+time:time}`;
+            if(Math.random() < 0.15) botChat();
+        } else if(!isOp) { startRoll(); }
+    }, 1000);
+
+    function startRoll() {
+        isOp = true; playSnd('snd-xoc');
+        let rollE = setInterval(() => {
+            const r = [1,1,1].map(() => Math.ceil(Math.random()*6));
+            document.getElementById('dice-res').innerHTML = r.map(n => `<div class="dice rolling"><img src="${diceImgs[n-1]}"></div>`).join('');
+        }, 80);
+        setTimeout(() => {
+            clearInterval(rollE);
+            const r = [1,1,1].map(() => Math.ceil(Math.random()*6));
+            document.getElementById('dice-res').innerHTML = r.map(n => `<div class="dice"><img src="${diceImgs[n-1]}"></div>`).join('');
+            document.getElementById('timer').innerText = "MỜI NẶN!";
+            setupBowl(r);
+        }, 3000);
+    }
+
+    function setupBowl(r) {
+        const bowl = document.getElementById('the-bowl');
+        let drag = false;
+        const start = () => drag = true;
+        const end = () => drag = false;
+        const move = (e) => {
+            if(!drag) return;
+            let cx = e.touches ? e.touches[0].clientX : e.clientX;
+            let cy = e.touches ? e.touches[0].clientY : e.clientY;
+            bowl.style.left = (cx - bowl.parentElement.offsetLeft - 100) + 'px';
+            bowl.style.top = (cy - bowl.parentElement.offsetTop - 100) + 'px';
+            if(Math.abs(parseInt(bowl.style.left)) > 90) { bowl.style.display = 'none'; drag = false; checkResult(r); }
+        };
+        bowl.onmousedown = start; bowl.ontouchstart = start;
+        window.onmouseup = end; window.ontouchend = end;
+        window.onmousemove = move; window.ontouchmove = move;
+    }
+
+    function checkResult(r) {
+        const sum = r.reduce((a,b)=>a+b, 0);
+        const win = sum >= 11 ? 'T' : 'X';
+        history.push(win); if(history.length > 20) history.shift();
+        localStorage.setItem('gameHistory', JSON.stringify(history));
+        
+        let winAmt = (win === 'T') ? bTai*2 : bXiu*2;
+        if(winAmt > 0) { balance += winAmt; playSnd('snd-win'); log(`Hệ thống: Bạn thắng +${winAmt.toLocaleString()}`); }
+        if(r[0]===r[1] && r[1]===r[2]) { document.getElementById('status-msg').style.display='block'; confetti(); }
+        
+        updateUI();
+        log(`Kết quả: ${sum} (${win==='T'?'TÀI':'XỈU'})`);
+        setTimeout(() => location.reload(), 5000);
+    }
+
+    // Transactions
+    function openModal(t) {
+        currentAction = t; document.getElementById('modal').style.display='flex';
+        const title = document.getElementById('modal-title');
+        const input = document.getElementById('modal-input');
+        if(t==='nap') { title.innerText="NẠP TIỀN VÔ HẠN"; input.type="number"; }
+        else if(t==='rut') { title.innerText="RÚT TIỀN"; input.type="number"; }
+        else { title.innerText="NHẬP GIFTCODE"; input.type="text"; }
+    }
+    function closeModal() { document.getElementById('modal').style.display='none'; }
+    function confirmModal() {
+        const val = document.getElementById('modal-input').value;
+        if(currentAction==='code') {
+            if(codes[val.toUpperCase()]) { balance += codes[val.toUpperCase()]; log(`Hệ thống: Nhận code thành công!`); }
+            else alert("Mã sai!");
+        } else {
+            const amt = parseInt(val);
+            if(currentAction==='nap') balance += amt;
+            else if(amt <= balance) balance -= amt;
+            else return alert("Không đủ tiền!");
+        }
+        updateUI(); closeModal();
+    }
+
+    // Chat
+    function log(m) { const l = document.getElementById('chat-logs'); l.innerHTML += `<div>${m}</div>`; l.scrollTop = l.scrollHeight; }
+    function sendChat() { const i = document.getElementById('chat-in'); if(i.value) { log(`<b>Bạn:</b> ${i.value}`); i.value=""; } }
+    function botChat() {
+        const b = ["Admin", "Cậu_Vàng", "Hùng_Pro", "Huy_Vip", "Nặn_Xuyên_Đêm"];
+        const m = ["Tài đi anh em", "Xỉu vừa ra xong", "Lại cháy túi rồi", "Giftcode GEMINI2026 kìa", "Nặn bát thôi"];
+        log(`<b>${b[Math.floor(Math.random()*5)]}:</b> ${m[Math.floor(Math.random()*5)]}`);
+    }
+</script>
+</body>
+</html>
